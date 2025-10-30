@@ -129,7 +129,7 @@ We already provide 2 test cases. You can change and test other test cases by cha
 
 - **Late submissions will not be accepted**. Refer to the course syllabus for detailed homework rules and policies.
 
-- Your code should be placed in repository `os<year>_team<team-id>_pthread`, else you will get 0 points on this part.
+- Your code should be placed in repository `os<year>_team<team-id>_pthreads`, else you will get 0 points on this part.
 
 - **Remember to remove your additional debug message**.
 
@@ -161,7 +161,7 @@ Conduct the following experiments and write down your experiment results in your
 - Explain what additional experiments you have done and what are the results. **You are encouraged to do more experiments**.
 - What difficulties did you encounter when implementing this assignment?
 - Any feedback you would like to let us know.
-- Name your report `pthread-report.md` and upload it to repo.
+- Name your report `pthreads-report.md` and upload it to repo.
 
 ### d. Demo - 15%
 

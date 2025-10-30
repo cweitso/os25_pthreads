@@ -53,13 +53,13 @@ docker-compose --version
 1. Clone the shared pthread repository:
 
    ```bash
-   git clone https://git.lsalab.cs.nthu.edu.tw/os25/os25_shared_pthread.git pthread
+   git clone https://git.lsalab.cs.nthu.edu.tw/os25/os25_shared_pthreads.git pthreads
    ```
 
 2. Navigate to the directory:
 
    ```bash
-   cd pthread
+   cd pthreads
    ```
 
 3. (Important! For Windows users) Configure Git to handle line endings correctly:
@@ -165,12 +165,12 @@ docker-compose run --rm build ./grade-pthread-public
 
 ## How to submit your assignment
 
-Your team has been assigned a submission repository named `os<year>_team<team-id>_pthread` (e.g. `os25_team01_pthread`).
+Your team has been assigned a submission repository named `os<year>_team<team-id>_pthreads` (e.g. `os25_team01_pthreads`).
 
 1. Add the remote url of your repository to your local git:
    ```bash
    # Replace <year> and <team-id> with your actual year and team id
-   git remote add submit git@git.lsalab.cs.nthu.edu.tw:os<year>/os<year>_team<team-id>_pthread.git
+   git remote add submit git@git.lsalab.cs.nthu.edu.tw:os<year>/os<year>_team<team-id>_pthreads.git
    
    # Verify the remote was added
    git remote -v
@@ -186,15 +186,15 @@ Your team has been assigned a submission repository named `os<year>_team<team-id
    # Push your changes to the branch of the remote repository
    # Explanation:
    #   - HEAD means the current branch you are on
-   #   - os25-pthread means the name of the branch you are going to push to/update to the remote repository
+   #   - os25-pthreads means the name of the branch you are going to push to/update to the remote repository
    # Push to the submission branch
-   git push submit HEAD:os25-pthread
+   git push submit HEAD:os25-pthreads
    ```
 
 **Important Submission Notes**:
 
-- You must push to the remote branch `os<year>-pthread`.
-  - For example for OS 2025, the branch name is `os25-pthread`.
+- You must push to the remote branch `os<year>-pthreads`.
+  - For example for OS 2025, the branch name is `os25-pthreads`.
 - You can push multiple commits before the deadline
 - The final commit before the deadline will be graded
 - Follow the general submission rules outlined in the xv6 guide
