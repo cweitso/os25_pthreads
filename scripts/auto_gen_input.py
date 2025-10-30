@@ -1,12 +1,9 @@
 # Copyright (C) 2021 justin0u0<mail@justin0u0.com>
 
-import click
+import argparse
 import json
 import random
 
-@click.command()
-@click.option('--input', default='./tests/00_spec.json', help='Input json file path.')
-@click.option('--output', default='./tests/00.out', help='Output file path.')
 def generate(input, output):
 	n = 0
 	spec = {}
@@ -37,4 +34,9 @@ def generate(input, output):
 	print('\n\033[1;32;48m' + f'done: [{output}].' + '\033[1;37;0m')
 
 if __name__ == '__main__':
-	generate()
+	parser = argparse.ArgumentParser(description='Generate input from spec.')
+	parser.add_argument('--input', default='./tests/00_spec.json', help='Input json file path.')
+	parser.add_argument('--output', default='./tests/00.out', help='Output file path.')
+	args = parser.parse_args()
+
+	generate(args.input, args.output)

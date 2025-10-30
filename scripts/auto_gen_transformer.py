@@ -1,6 +1,6 @@
 # Copyright (C) 2021 justin0u0<mail@justin0u0.com>
 
-import click
+import argparse
 import json
 
 def generate_case(opcode, annotation, case_spec):
@@ -62,9 +62,6 @@ unsigned long long Transformer::transform(TransformSpec* spec, unsigned long lon
 
 	return template
 
-@click.command()
-@click.option('--input', default='./tests/00_spec.json', help='Input json file path.')
-@click.option('--output', default='./transformer.cpp', help='Output .cpp file path.')
 def generate(input, output):
 	spec = {}
 
@@ -80,5 +77,10 @@ def generate(input, output):
 	print('\n\033[1;32;48m' + f'done: [{output}].' + '\033[1;37;0m')
 
 if __name__ == '__main__':
-	generate()
+	parser = argparse.ArgumentParser(description='Generate transformer C++ code from spec.')
+	parser.add_argument('--input', default='./tests/00_spec.json', help='Input json file path.')
+	parser.add_argument('--output', default='./transformer.cpp', help='Output .cpp file path.')
+	args = parser.parse_args()
+
+	generate(args.input, args.output)
 

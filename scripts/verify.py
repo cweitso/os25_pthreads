@@ -1,10 +1,7 @@
 # Copyright (C) 2021 justin0u0<mail@justin0u0.com>
 
-import click
+import argparse
 
-@click.command()
-@click.option('--output', default='./tests/00.ans', help='Output file path.')
-@click.option('--answer', default='./tests/00.out', help='Answer file path.')
 def verify(output, answer):
 	with open(output, 'r') as output_f, open(answer, 'r') as answer_f:
 		output_lines = sorted(output_f.readlines())
@@ -16,4 +13,9 @@ def verify(output, answer):
 			print('\n\033[1;32;48m' + f'success ouo.' + '\033[1;37;0m')
 
 if __name__ == '__main__':
-	verify()
+	parser = argparse.ArgumentParser(description='Verify output against answer.')
+	parser.add_argument('--output', default='./tests/00.ans', help='Output file path.')
+	parser.add_argument('--answer', default='./tests/00.out', help='Answer file path.')
+	args = parser.parse_args()
+
+	verify(args.output, args.answer)
