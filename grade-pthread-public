@@ -82,11 +82,12 @@ def test_01():
 
 @test(0, "report")
 def test_report():
-    if not os.path.exists('pthread-report.md'):
-        raise AssertionError('pthread-report.md not found')
-    with open('pthread-report.md') as f:
+    if not os.path.exists('pthreads-report.md'):
+        raise AssertionError('pthreads-report.md not found')
+    with open('pthreads-report.md') as f:
         if len(f.read().strip()) < 10:
-            raise AssertionError('pthread-report.md seems too short')
+            raise AssertionError('pthreads-report.md seems too short')
+    print("OK")
 
 if __name__ == '__main__':
     test_00()
