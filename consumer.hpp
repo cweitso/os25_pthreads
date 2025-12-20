@@ -40,10 +40,14 @@ Consumer::~Consumer() {}
 
 void Consumer::start() {
 	// TODO: starts a Consumer thread
+	pthread_create(&t, nullptr, Consumer::process, (void*)this);
 }
 
 int Consumer::cancel() {
 	// TODO: cancels the consumer thread
+	this->worker_queue->enqueue(nullptr);
+	//printf("cancel consumer ...\n");
+	return 0;
 }
 
 void* Consumer::process(void* arg) {
@@ -55,12 +59,18 @@ void* Consumer::process(void* arg) {
 		pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, nullptr);
 
 		// TODO: implements the Consumer's work
+		Item* item = consumer->worker_queue->dequeue();
+		if(item == nullptr){
+			//consumer->worker_queue->enqueue(nullptr);
+			break;
+		}
+		
+		item->val = consumer->transformer->consumer_transform(item->opcode, item->val);
+		
+		consumer->output_queue->enqueue(item);
 
 		pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, nullptr);
 	}
-
-	delete consumer;
-
 	return nullptr;
 }
 

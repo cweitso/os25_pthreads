@@ -27,6 +27,8 @@ public:
 
 	virtual void start();
 
+	void cleanup();
+
 private:
 	std::vector<Consumer*> consumers;
 
@@ -68,10 +70,57 @@ ConsumerController::~ConsumerController() {}
 
 void ConsumerController::start() {
 	// TODO: starts a ConsumerController thread
+	pthread_create(&t, nullptr, ConsumerController::process, (void*)this);
+}
+
+void ConsumerController::cleanup() {
+	for (Consumer* consumer : this->consumers) {
+		// enqueue sentinel in cancel
+		consumer->cancel();
+	}
+	for (Consumer* consumer : this->consumers) {
+		consumer->join();
+		delete consumer;
+	}
+	consumers.clear();
 }
 
 void* ConsumerController::process(void* arg) {
-	// TODO: implements the ConsumerController's work
+	// TODO: implements the ConsumerController's wrk
+	ConsumerController* controller = (ConsumerController*)arg;
+	
+	while (true) {
+		// Get current worker queue size
+		int queue_size = controller->worker_queue->get_size();
+		int num_consumers = controller->consumers.size();
+		
+		// Check if we should scale up
+		if (queue_size > controller->high_threshold) {
+			Consumer* new_consumer = new Consumer(
+				controller->worker_queue,
+				controller->writer_queue,
+				controller->transformer
+			);
+			new_consumer->start();
+			controller->consumers.push_back(new_consumer);
+			std::cout << "Scaling up consumers from " << num_consumers 
+			          << " to " << (num_consumers + 1) << std::endl;
+		}
+		// Check if we should scale down (only decrease if more than 1 consumers)
+		else if (queue_size < controller->low_threshold && num_consumers > 1) {
+			Consumer* consumer_to_remove = controller->consumers.back();
+			consumer_to_remove->cancel();
+			consumer_to_remove->join();
+			controller->consumers.pop_back();
+			std::cout << "Scaling down consumers from " << num_consumers 
+			          << " to " << (num_consumers - 1) << std::endl;
+		}
+		
+		// Sleep for check_period microseconds
+		usleep(controller->check_period);
+	}
+	
+	return nullptr;
 }
 
 #endif // CONSUMER_CONTROLLER_HPP

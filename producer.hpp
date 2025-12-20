@@ -34,10 +34,28 @@ Producer::~Producer() {}
 
 void Producer::start() {
 	// TODO: starts a Producer thread
+	pthread_create(&t, nullptr, Producer::process, (void*)this);
 }
 
 void* Producer::process(void* arg) {
 	// TODO: implements the Producer's work
+	Producer* producer = (Producer*)arg;
+	
+	while (true) {
+		// Take an item from input queue
+		Item* item = producer->input_queue->dequeue();
+		// Check for sentinel value (nullptr indicates end)
+		
+		if (item == nullptr) {
+			// Put sentinel back for other producers
+			producer->input_queue->enqueue(nullptr);
+			break;
+		}
+		item->val = producer->transformer->producer_transform(item->opcode, item->val);
+		producer->worker_queue->enqueue(item);
+		//printf("[PRODUCER] enqueue++\n");
+	}
+	return nullptr;
 }
 
 #endif // PRODUCER_HPP
