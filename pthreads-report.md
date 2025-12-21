@@ -328,15 +328,15 @@ void* Writer::process(void* arg) {
 #### 2. Producer Count 效能分析
 
 * **Time Usage 與 Speedup (圖 1)**: 隨 Producer 增加，執行時間由 104.27s 降至 16.79s。1 至 4 個時加速最快，8 至 16 個時邊際效益開始遞減。
-* **System Scaling (圖 2)**: Max Consumers 與 Producer 數量成正比。當 Producer 達 16 個時，Consumer 被擴展至 14 個且幾乎不縮減，系統處於高負荷狀態。
-* **Efficiency**: 隨執行緒增加，單一 Producer 貢獻度由 38.36 降至 14.89 Items/s，反映了過度並發導致的 Context Switch 開銷。
+* **System Scaling (圖 2)**: Max Consumers 與 Producer 數量成正比。當 Producer 達 16 個時，Consumer 被擴展至 14 個且幾乎不縮減，system 時刻處於高負荷狀態。
+* **Efficiency**: 隨執行緒增加，單一 Producer 貢獻度由 38.36 降至 14.89 Items/s，反映了 excessive concurrency 導致的 Context Switch 開銷。
 
-#### 3. 討論 (Discussion)
+#### 3. Discussion
 
 **i. 4 個 Producers 是否為最佳配置？**
-並非最佳。在 32 執行緒的硬體下，配置 4 個 Producer 會導致資源閒置。實驗證明 **16 個 Producers** 配合動態擴充的 14 個 Consumers，能使總執行緒數達到 CPU 飽和點 (約 33 執行緒)，獲得最短執行時間。
+並非最佳。在 32 執行緒的硬體下，配置 4 個 Producer 會導致資源閒置。實驗證明說 **16 個 Producers** 配合動態擴充的 14 個 Consumers，能使總執行緒數達到 CPU 飽和點 (約 33 執行緒)，獲得最短執行時間。
 
-**ii. Producer Count 過大 (如 16) 的影響**
+**ii. Producer Count 過大 (ex: 16) 的影響**
 
 * **Context Switch 開銷**: 執行緒總數逼近硬體上限，OS 頻繁切換任務導致處理效率下滑。
 * **調節能力飽和**: Worker Queue 長期爆滿，使 Controller 無法觸發縮減機制，只能維持最大數量運作。
