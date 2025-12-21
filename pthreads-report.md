@@ -247,3 +247,65 @@ void* Writer::process(void* arg) {
     - consumer_controller
 - cancel, join consumer:
     - 透過consumer_controller.cleanup(), 間接把還活著的consumer結束
+
+
+# Experiment
+測資: 都使用01, size=4000
+測試機器: mac air筆電, 10核
+每100ms記錄三個queue的數量(理論上，但實際機器可能有誤差，因此圖的y軸還是僅作參考)
+
+### baseline:
+![image](https://hackmd.io/_uploads/HkhwcKBQWg.png)
+上圖: consumer數量的變化
+
+![image](https://hackmd.io/_uploads/rJssqYH7bl.png)
+上三圖: (input_queue / worker_queue / output_queue)
+其中:
+- input_queue: 從頭到尾都是滿的
+- worker_queue: 有波動，隨著consumer數量而變化
+- output_queue: 一直都是200，遠小於上限的4000
+
+可以推測: bottleneck在worker queue，也就是consumer的數量(因為producer的數量是固定的)
+
+
+### 調整CONSUMER_CONTROLLER_CHECK_PERIOD的大小
+
+
+![image](https://hackmd.io/_uploads/r1DW2FrXWe.png)
+
+(上圖是4秒才檢查一次，慢4倍。consumer切換的頻率降低很多)
+![image](https://hackmd.io/_uploads/HJAa2KH7bx.png)
+
+(上圖是0.25秒檢查一次，快4倍，consumer切換的頻率高很多)
+
+總結: 
+- controller的頻率高度影響consumer調整的頻率，也使得worker_queue的變化速度(變快/變慢)
+- worker_queue的波動會使得整體效能降低，但因為worker_queue的上限很低，相對來說波動很大。後續實驗試著提升work_queue size
+
+### 調整CONSUMER_CONTROLLER_HIGH_THRESHOLD_PERCENTAGE
+
+
+![image](https://hackmd.io/_uploads/B18l0YBm-e.png)
+- 設定high_threshold = 50 -> 目標快速增加
+- 設定low_threshold = 10 -> 避免降低consumer
+結果: 還是有波動，推測是consumer增加的太快而導致
+
+
+### 調整worker_queue size
+#### size = 4000
+![image](https://hackmd.io/_uploads/rkyJg5BQZx.png)
+- 直接調整和output_queue一樣的4000，theshold採用預設
+- 結果: consumer非常晚才開始增加
+
+#### size = 4000 + consumer上限5個 + high_threshold = 10 (10%)
+- 目標是讓consumer和producer的數量盡量平衡，因此設定consumer(5個)略多於producer(4個)
+- 平衡後預期看到執行時間更短
+![image](https://hackmd.io/_uploads/HkWC79BXZx.png)
+分析: 
+- worker_queue更平滑，最高值僅700，不會到上限4000
+- 確實看到執行時間更短
+
+# Feedback, Difficulty
+- 遇到程式無法結束的問題，最後是印出log來判斷執行到哪裡
+- 原本用cancel來結束producer, consumer，但是發現在queue都空的時候，pthread會block在conditional wait那邊。一旦被cancel，卻奇妙地無法結束
+- 查詢資料後，推測在`pthread_cond_wait(&cond_dequeue, &mutex);`被block的thread，在cancel之後，會重新拿回mutex並結束。而mutex被鎖住，就會造成deadlock
