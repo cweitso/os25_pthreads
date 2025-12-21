@@ -305,6 +305,42 @@ void* Writer::process(void* arg) {
 - worker_queue更平滑，最高值僅700，不會到上限4000
 - 確實看到執行時間更短
 
+### What happens if `WRITER_QUEUE_SIZE` is very small?
+	
+	A: 受限於 Disk I/O 寫入速度較慢，Output Queue 會迅速滿載。Consumers 隨即因無法寫入而 blocked，導致 Worker Queue 堆積並產生 Backpressure，進而迫使 Producers 因無法塞入任務而停擺，嚴重降低 system throughput。
+	
+### What happens if `READER_QUEUE_SIZE` is very small?
+	
+	A: Reader 頻繁觸發 queue capacity 而暫停，增加了 Context Switch Cost。同時，緩衝區過小導致 Producers 容易將資料瞬間耗盡，頻繁陷入 Starvation 的狀態。這種 Reader 與 Producer 交替 blocked 的現象讓系統沒辦法保持流暢運作，效能自然變得很差。
+
+### Other Experiment
+
+#### 1. 實驗環境規格與測資
+
+* **Processor**: AMD Ryzen 9 5950X 16-Core Processor
+* **Architecture**: x86_64, 32 Threads (16 Physical Cores)
+* **Cache**: L3 Cache 64 MB
+* **Clock Speed**: Base 3.4GHz
+* **測資**: 使用01, size=4000
+
+![producer_experiment_white](https://hackmd.io/_uploads/rkP0w9Bm-e.png)
+
+#### 2. Producer Count 效能分析
+
+* **Time Usage 與 Speedup (圖 1)**: 隨 Producer 增加，執行時間由 104.27s 降至 16.79s。1 至 4 個時加速最快，8 至 16 個時邊際效益開始遞減。
+* **System Scaling (圖 2)**: Max Consumers 與 Producer 數量成正比。當 Producer 達 16 個時，Consumer 被擴展至 14 個且幾乎不縮減，系統處於高負荷狀態。
+* **Efficiency**: 隨執行緒增加，單一 Producer 貢獻度由 38.36 降至 14.89 Items/s，反映了過度並發導致的 Context Switch 開銷。
+
+#### 3. 討論 (Discussion)
+
+**i. 4 個 Producers 是否為最佳配置？**
+並非最佳。在 32 執行緒的硬體下，配置 4 個 Producer 會導致資源閒置。實驗證明 **16 個 Producers** 配合動態擴充的 14 個 Consumers，能使總執行緒數達到 CPU 飽和點 (約 33 執行緒)，獲得最短執行時間。
+
+**ii. Producer Count 過大 (如 16) 的影響**
+
+* **Context Switch 開銷**: 執行緒總數逼近硬體上限，OS 頻繁切換任務導致處理效率下滑。
+* **調節能力飽和**: Worker Queue 長期爆滿，使 Controller 無法觸發縮減機制，只能維持最大數量運作。
+
 # Feedback, Difficulty
 - 遇到程式無法結束的問題，最後是印出log來判斷執行到哪裡
 - 原本用cancel來結束producer, consumer，但是發現在queue都空的時候，pthread會block在conditional wait那邊。一旦被cancel，卻奇妙地無法結束
